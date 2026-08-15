@@ -1,0 +1,58 @@
+{
+  "name": "Workflow 1 - Lead Management",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": { "item": [{ "mode": "everyMinute" }] },
+        "base": { "__rl": true, "value": "AIRTABLE_BASE_ID", "mode": "id" },
+        "table": { "__rl": true, "value": "Leads", "mode": "id" },
+        "triggerField": "Lead Name"
+      },
+      "id": "b1000001-0001-4c1a-8c1a-000000000001",
+      "name": "New Lead in Airtable",
+      "type": "n8n-nodes-base.airtableTrigger",
+      "typeVersion": 1,
+      "position": [-600, 300],
+      "credentials": {
+        "airtableTokenApi": { "id": "AIRTABLE_CRED_ID", "name": "Airtable account" }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $input.item.json;\nconst text = `📥 *New Lead Captured*\\n\\n*Name:* ${lead['Lead Name']}\\n*Source:* ${lead['Source']}\\n*Contact:* ${lead['Contact Number']}\\n*Interested Service:* ${lead['Interested Service']}`;\nreturn [{ json: { slack_text: text } }];"
+      },
+      "id": "b1000001-0002-4c1a-8c1a-000000000002",
+      "name": "Build Lead Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-380, 300]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": { "__rl": true, "value": "new-leads", "mode": "name" },
+        "text": "={{ $json.slack_text }}",
+        "otherOptions": {}
+      },
+      "id": "b1000001-0003-4c1a-8c1a-000000000003",
+      "name": "Send Slack Notification",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [-160, 300],
+      "credentials": {
+        "slackApi": { "id": "SLACK_CRED_ID", "name": "Slack account" }
+      }
+    }
+  ],
+  "connections": {
+    "New Lead in Airtable": {
+      "main": [[{ "node": "Build Lead Message", "type": "main", "index": 0 }]]
+    },
+    "Build Lead Message": {
+      "main": [[{ "node": "Send Slack Notification", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}

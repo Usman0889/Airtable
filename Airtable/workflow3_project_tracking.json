@@ -1,0 +1,45 @@
+{
+  "name": "Workflow 3 - Project Tracking",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": { "item": [{ "mode": "everyMinute" }] },
+        "base": { "__rl": true, "value": "AIRTABLE_BASE_ID", "mode": "id" },
+        "table": { "__rl": true, "value": "Projects", "mode": "id" },
+        "triggerField": "Status"
+      },
+      "id": "b3000001-0001-4c1a-8c1a-000000000001",
+      "name": "Project Status Changed",
+      "type": "n8n-nodes-base.airtableTrigger",
+      "typeVersion": 1,
+      "position": [-620, 300],
+      "credentials": {
+        "airtableTokenApi": { "id": "AIRTABLE_CRED_ID", "name": "Airtable account" }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "team@matalogics.com",
+        "subject": "=Project Update: {{ $json['Project Name'] }} is now {{ $json.Status }}",
+        "message": "=Project: {{ $json['Project Name'] }}\nAssigned To: {{ $json['Assigned To'] }}\nDeadline: {{ $json.Deadline }}\nNew Status: {{ $json.Status }}",
+        "options": {}
+      },
+      "id": "b3000001-0002-4c1a-8c1a-000000000002",
+      "name": "Send Email Notification",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [-400, 300],
+      "credentials": {
+        "gmailOAuth2": { "id": "GMAIL_CRED_ID", "name": "Gmail account" }
+      }
+    }
+  ],
+  "connections": {
+    "Project Status Changed": {
+      "main": [[{ "node": "Send Email Notification", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}

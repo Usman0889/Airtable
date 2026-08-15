@@ -1,0 +1,58 @@
+{
+  "name": "Workflow 4 - AI Agent Monitoring",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": { "item": [{ "mode": "everyMinute" }] },
+        "base": { "__rl": true, "value": "AIRTABLE_BASE_ID", "mode": "id" },
+        "table": { "__rl": true, "value": "AI Agents", "mode": "id" },
+        "triggerField": "Deployment Status"
+      },
+      "id": "b4000001-0001-4c1a-8c1a-000000000001",
+      "name": "AI Agent Status Updated",
+      "type": "n8n-nodes-base.airtableTrigger",
+      "typeVersion": 1,
+      "position": [-620, 300],
+      "credentials": {
+        "airtableTokenApi": { "id": "AIRTABLE_CRED_ID", "name": "Airtable account" }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rec = $input.item.json;\nconst emoji = rec['Deployment Status'] === 'Live' ? '✅' : rec['Deployment Status'] === 'Testing' ? '🧪' : '⚠️';\nconst text = `${emoji} *AI Agent Status Update*\\n\\n*Agent:* ${rec['Agent Name']}\\n*Type:* ${rec['Type']}\\n*Status:* ${rec['Deployment Status']}\\n*Last Updated:* ${rec['Last Updated']}`;\nreturn [{ json: { slack_text: text } }];"
+      },
+      "id": "b4000001-0002-4c1a-8c1a-000000000002",
+      "name": "Build Status Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-400, 300]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": { "__rl": true, "value": "ops-alerts", "mode": "name" },
+        "text": "={{ $json.slack_text }}",
+        "otherOptions": {}
+      },
+      "id": "b4000001-0003-4c1a-8c1a-000000000003",
+      "name": "Notify Operations Team",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [-180, 300],
+      "credentials": {
+        "slackApi": { "id": "SLACK_CRED_ID", "name": "Slack account" }
+      }
+    }
+  ],
+  "connections": {
+    "AI Agent Status Updated": {
+      "main": [[{ "node": "Build Status Message", "type": "main", "index": 0 }]]
+    },
+    "Build Status Message": {
+      "main": [[{ "node": "Notify Operations Team", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}

@@ -1,0 +1,84 @@
+{
+  "name": "Workflow 2 - Client Onboarding",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": { "item": [{ "mode": "everyMinute" }] },
+        "base": { "__rl": true, "value": "AIRTABLE_BASE_ID", "mode": "id" },
+        "table": { "__rl": true, "value": "Clients", "mode": "id" },
+        "triggerField": "Name"
+      },
+      "id": "b2000001-0001-4c1a-8c1a-000000000001",
+      "name": "Airtable Record Created",
+      "type": "n8n-nodes-base.airtableTrigger",
+      "typeVersion": 1,
+      "position": [-680, 300],
+      "credentials": {
+        "airtableTokenApi": { "id": "AIRTABLE_CRED_ID", "name": "Airtable account" }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rec = $input.item.json;\n// Simple sequential-looking Client ID based on timestamp; replace with a real counter/lookup in production\nconst clientId = 'CLT-' + Date.now().toString().slice(-6);\nreturn [{ json: { ...rec, generated_client_id: clientId } }];"
+      },
+      "id": "b2000001-0002-4c1a-8c1a-000000000002",
+      "name": "Generate Client ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-460, 300]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": { "__rl": true, "value": "AIRTABLE_BASE_ID", "mode": "id" },
+        "table": { "__rl": true, "value": "Clients", "mode": "id" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.id }}",
+            "Client ID": "={{ $json.generated_client_id }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "b2000001-0003-4c1a-8c1a-000000000003",
+      "name": "Write Client ID Back to Airtable",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [-240, 300],
+      "credentials": {
+        "airtableTokenApi": { "id": "AIRTABLE_CRED_ID", "name": "Airtable account" }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": { "__rl": true, "value": "new-clients", "mode": "name" },
+        "text": "=🎉 *New Client Onboarded*\\n\\n*Client ID:* {{ $json.generated_client_id }}\\n*Name:* {{ $json.Name }}\\n*Company:* {{ $json.Company }}\\n*Email:* {{ $json.Email }}\\n*Status:* {{ $json.Status }}",
+        "otherOptions": {}
+      },
+      "id": "b2000001-0004-4c1a-8c1a-000000000004",
+      "name": "Notify Team",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [-20, 300],
+      "credentials": {
+        "slackApi": { "id": "SLACK_CRED_ID", "name": "Slack account" }
+      }
+    }
+  ],
+  "connections": {
+    "Airtable Record Created": {
+      "main": [[{ "node": "Generate Client ID", "type": "main", "index": 0 }]]
+    },
+    "Generate Client ID": {
+      "main": [[{ "node": "Write Client ID Back to Airtable", "type": "main", "index": 0 }]]
+    },
+    "Write Client ID Back to Airtable": {
+      "main": [[{ "node": "Notify Team", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}
